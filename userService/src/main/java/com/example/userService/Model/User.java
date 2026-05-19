@@ -10,17 +10,21 @@ public class User {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private long userId;
+    private Long userId;
 
-    private String name;
+    @Column(nullable = false, unique = true)
+    private String username;
 
-    private long number;
+    private String number;
 
-    private String role;
+    @Enumerated(EnumType.STRING)
+    private Role role;
 
     private String address;
 
+    @Column(nullable = false, unique = true)
     private String email;
 
+    @Column(nullable = false)
     private String password;
 }
