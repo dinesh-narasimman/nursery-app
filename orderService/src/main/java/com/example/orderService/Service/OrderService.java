@@ -21,11 +21,11 @@ public class OrderService {
     @Autowired
     OrderInterface orderInterface;
 
-    public Response createOrder(OrderDto orderDto) {
-        List<OrderItem> orderItems= orderDto.getOrderItems();
+    public Response createOrder(Long userId, OrderDto orderDto) {
+        List<OrderItemDto> orderItems= orderDto.getOrderItems();
         List<Long> productIds= new ArrayList<Long>();
 
-        for(OrderItem order:orderItems)
+        for(OrderItemDto order:orderItems)
         {
             productIds.add(order.getProductId());
 
@@ -43,11 +43,13 @@ public class OrderService {
 
         Order order= new Order();
 
-        order.setUserId(orderDto.getUserId());
+
+        order.setUserId(userId);
         order.setOrderDate(LocalDateTime.now());
         order.setStatus(Status.CREATED);
 
-        for(OrderItem item:orderItems)
+        List<OrderItem> finalOrderItems = new ArrayList<>();
+        for(OrderItemDto item:orderItems)
         {
             ProductDto product=productMap.get(item.getProductId());
             if(product==null)
@@ -59,16 +61,24 @@ public class OrderService {
                 throw new RuntimeException("Product Stock Not Available");
             }
 
-            totalPrice+=product.getPrice() * item.getQuantity();
+            OrderItem orderItem = new OrderItem();
 
-            item.setPrice(product.getPrice());
-            item.setOrder(order);
-            item.setProductName(product.getName());
+            orderItem.setProductId(product.getProductId());
+            orderItem.setProductName(product.getName());
+            orderItem.setPrice(product.getPrice());
+            orderItem.setQuantity(item.getQuantity());
+
+            orderItem.setOrder(order);
+
+            finalOrderItems.add(orderItem);
+            totalPrice+=product.getPrice() * item.getQuantity();
 
         }
 
+
+
         order.setTotalPrice(totalPrice);
-        order.setOrderItems(orderItems);
+        order.setOrderItems(finalOrderItems);
         orderRepo.save(order);
 
         Response response= new Response();
@@ -82,8 +92,9 @@ public class OrderService {
     public OrderDto getOrder(Long id) {
         Order ord=orderRepo.findById(id).get();
         OrderDto orderDto=new OrderDto();
-        orderDto.setUserId(ord.getUserId());
-        orderDto.setOrderItems(ord.getOrderItems());
+        orderDto.setOrderItems(
+                mapToDto(ord.getOrderItems())
+        );
         orderDto.setStatus(ord.getStatus());
         return orderDto;
     }
@@ -95,8 +106,9 @@ public class OrderService {
         for(Order order:orders)
         {
             OrderDto orderDto= new OrderDto();
-            orderDto.setUserId(order.getUserId());
-            orderDto.setOrderItems(order.getOrderItems());
+            orderDto.setOrderItems(
+                    mapToDto(order.getOrderItems())
+            );
             orderDto.setStatus(order.getStatus());
             orderDtos.add(orderDto);
         }
@@ -110,9 +122,10 @@ public class OrderService {
         for(Order order:orders)
         {
             OrderDto orderDto= new OrderDto();
-            orderDto.setUserId(order.getUserId());
             orderDto.setStatus(order.getStatus());
-            orderDto.setOrderItems(order.getOrderItems());
+            orderDto.setOrderItems(
+                    mapToDto(order.getOrderItems())
+            );
             orderDtos.add(orderDto);
         }
         return orderDtos;
@@ -124,9 +137,28 @@ public class OrderService {
         orderRepo.save(order);
 
         OrderDto orderDto= new OrderDto();
-        orderDto.setUserId(order.getUserId());
+
         orderDto.setStatus(order.getStatus());
-        orderDto.setOrderItems(order.getOrderItems());
+        orderDto.setOrderItems(
+                mapToDto(order.getOrderItems())
+        );
         return orderDto;
+    }
+
+    private List<OrderItemDto> mapToDto(List<OrderItem> orderItems)
+    {
+        List<OrderItemDto> itemDtos = new ArrayList<>();
+
+        for (OrderItem item : orderItems)
+        {
+            OrderItemDto dto = new OrderItemDto();
+
+            dto.setProductId(item.getProductId());
+            dto.setQuantity(item.getQuantity());
+
+            itemDtos.add(dto);
+        }
+
+        return itemDtos;
     }
 }

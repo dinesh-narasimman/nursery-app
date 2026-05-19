@@ -19,9 +19,9 @@ public class OrderController {
     OrderService orderService;
 
     @PostMapping("createOrder")
-    public ResponseEntity<Response> createOrder(@RequestBody OrderDto orderDto)
+    public ResponseEntity<Response> createOrder(@RequestHeader("X-USER-ID") Long userId, @RequestBody OrderDto orderDto)
     {
-        return new ResponseEntity<>(orderService.createOrder(orderDto), HttpStatus.CREATED);
+        return new ResponseEntity<>(orderService.createOrder(userId,orderDto), HttpStatus.CREATED);
     }
 
     @GetMapping("getOrder/{id}")
@@ -36,10 +36,10 @@ public class OrderController {
         return new ResponseEntity<>(orderService.getOrders(),HttpStatus.OK);
     }
 
-    @GetMapping("user/{id}")
-    public ResponseEntity<List<OrderDto>> getOrderByUserId(@PathVariable Long id)
+    @GetMapping("getOrderByUserId")
+    public ResponseEntity<List<OrderDto>> getOrderByUserId( @RequestHeader("X-USER-ID") Long userId)
     {
-        return new ResponseEntity<>(orderService.getOrderByUserId(id),HttpStatus.OK);
+        return new ResponseEntity<>(orderService.getOrderByUserId(userId),HttpStatus.OK);
     }
 
     @PutMapping("/{orderId}/status")

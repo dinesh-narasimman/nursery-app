@@ -7,7 +7,6 @@ import java.util.List;
 
 @Data
 public class OrderDto {
-    private long userId;
     private Status status;
-    private List<OrderItem> orderItems;
+    private List<OrderItemDto> orderItems;
 }
