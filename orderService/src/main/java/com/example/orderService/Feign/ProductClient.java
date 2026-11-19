@@ -11,8 +11,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 import java.util.List;
 
-@FeignClient(name = "PRODUCTSERVICE")
-public interface OrderInterface {
+@FeignClient(name = "PRODUCTSERVICE", configuration = ProductClientConfig.class)
+public interface ProductClient {
     @PostMapping("/product/getProducts")
     public ResponseEntity<List<ProductDto>> getProduct(@RequestBody List<Long> productIds);
 }

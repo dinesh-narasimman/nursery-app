@@ -5,6 +5,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.KeyGenerator;
@@ -22,8 +23,8 @@ import java.util.*;
 @Service
 public class JwtService {
 
-    private final String SECRET_KEY =
-            "nursury-microservices-jwt-secret-key-2026-very-secure";
+    @Value("${jwt.secret}")
+    private String secretKey;;
     public Claims extractAllClaims(String token) {
         return Jwts.parser()
                 .setSigningKey(getKey())
@@ -33,6 +34,6 @@ public class JwtService {
     }
 
     private Key getKey() {
-        return Keys.hmacShaKeyFor(SECRET_KEY.getBytes());
+        return Keys.hmacShaKeyFor(secretKey.getBytes());
     }
 }

@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 
-@FeignClient(name = "ORDERSERVICE")
+@FeignClient(name = "ORDERSERVICE", configuration = OrderClientConfig.class)
 public interface OrderInterface {
     @PostMapping("/order/createOrder")
     public ResponseEntity<OrderResponse> createOrder(@RequestHeader("X-USER-ID") Long userId, @RequestBody OrderDto orderDto);

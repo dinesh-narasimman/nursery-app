@@ -8,6 +8,7 @@ import io.jsonwebtoken.security.Keys;
 
 import io.jsonwebtoken.Claims;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 
@@ -21,16 +22,10 @@ import java.util.function.Function;
 @Service
 public class JwtService {
 
-    private final String SECRET_KEY =
-            "nursury-microservices-jwt-secret-key-2026-very-secure";
+    @Value("${jwt.secret}")
+    private String secretKey;
 
-    public JwtService()
-    {
-
-    }
-
-    public String generateToken(Long userId,String username, Role role) {
-
+    public String generateToken(Long userId, String username, Role role) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("role", role.name());
         claims.put("userId", userId);
@@ -43,19 +38,7 @@ public class JwtService {
                 .compact();
     }
 
-    private String generateSecretKey()
-    {
-        try
-        {
-            KeyGenerator keyGen= KeyGenerator.getInstance("HmacSHA256");
-            SecretKey secretKey= keyGen.generateKey();
-            return Base64.getEncoder().encodeToString(secretKey.getEncoded());
-        } catch (NoSuchAlgorithmException e) {
-            throw new RuntimeException("Key Generation Error");
-        }
-    }
-
     private Key getKey() {
-        return Keys.hmacShaKeyFor(SECRET_KEY.getBytes());
+        return Keys.hmacShaKeyFor(secretKey.getBytes());
     }
 }

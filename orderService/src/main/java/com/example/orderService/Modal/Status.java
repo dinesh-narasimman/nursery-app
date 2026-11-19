@@ -1,7 +1,7 @@
 package com.example.orderService.Modal;
 
 public enum Status {
-    CREATED,
+    PAYMENT_PENDING,
     CONFIRMED,
     SHIPPED,
     DELIVERED,

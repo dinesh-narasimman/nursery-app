@@ -1,7 +1,14 @@
 package com.example.productService.Controller;
 
+import com.example.productService.Exception.ErrorResponse;
 import com.example.productService.Model.Products;
 import com.example.productService.Service.ProductService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,7 +23,14 @@ public class ProductController {
     @Autowired
     ProductService productService;
 
-    @GetMapping("getProduct/{id}")
+    @Operation(summary = "Get a product by ID")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Product found",
+                    content = @Content(schema = @Schema(implementation = Products.class))),
+            @ApiResponse(responseCode = "404", description = "Product not found",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
+    @GetMapping("getProducts/{id}")
     public ResponseEntity<Products> getProduct(@PathVariable Long id) {
         return new ResponseEntity<>(productService.getProduct(id), HttpStatus.OK);
     }
@@ -31,10 +45,21 @@ public class ProductController {
         return new ResponseEntity<>(productService.getProducts(productIds), HttpStatus.OK);
     }
 
+    @Operation(summary = "Add a new product")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "201", description = "Product created successfully"),
+            @ApiResponse(responseCode = "400", description = "Validation failed",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
     @PostMapping("addProduct")
-    public ResponseEntity<String> addProduct(@RequestBody Products product) {
+    public ResponseEntity<String> addProduct(
+            @Valid @RequestBody Products product) {
+
         productService.addProduct(product);
-        return new ResponseEntity<>("Added", HttpStatus.CREATED);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body("Added");
     }
 
     @DeleteMapping("deleteProduct/{id}")

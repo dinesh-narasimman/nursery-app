@@ -4,6 +4,6 @@ WORKDIR /app
 
 COPY target/api-gateway.jar api-gateway.jar
 
-EXPOSE 8080
+EXPOSE 8765
 
 ENTRYPOINT ["java","-jar","api-gateway.jar"]

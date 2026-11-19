@@ -75,4 +75,13 @@ public class CartController {
                 HttpStatus.OK
         );
     }
+
+    @DeleteMapping("/clear/{userId}")
+    public ResponseEntity<?> clearCart(
+            @PathVariable Long userId) {
+
+        cartService.clearCart(userId);
+
+        return ResponseEntity.ok("Cart cleared");
+    }
 }

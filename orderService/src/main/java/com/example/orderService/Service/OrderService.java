@@ -1,7 +1,10 @@
 package com.example.orderService.Service;
 
 import com.example.orderService.Dao.OrderRepo;
-import com.example.orderService.Feign.OrderInterface;
+import com.example.orderService.Exception.OrderNotFoundException;
+import com.example.orderService.Exception.ProductNotFoundException;
+import com.example.orderService.Feign.CartInterface;
+import com.example.orderService.Feign.ProductClient;
 import com.example.orderService.Modal.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -19,7 +22,10 @@ public class OrderService {
     OrderRepo orderRepo;
 
     @Autowired
-    OrderInterface orderInterface;
+    ProductClient productClient;
+
+    @Autowired
+    CartInterface cartInterface;
 
     public Response createOrder(Long userId, OrderDto orderDto) {
         List<OrderItemDto> orderItems= orderDto.getOrderItems();
@@ -30,7 +36,7 @@ public class OrderService {
             productIds.add(order.getProductId());
 
         }
-        List<ProductDto> products= orderInterface.getProduct(productIds).getBody();
+        List<ProductDto> products= productClient.getProduct(productIds).getBody();
 
         double totalPrice=0.00;
 
@@ -46,15 +52,18 @@ public class OrderService {
 
         order.setUserId(userId);
         order.setOrderDate(LocalDateTime.now());
-        order.setStatus(Status.CREATED);
+        order.setStatus(Status.PAYMENT_PENDING);
 
         List<OrderItem> finalOrderItems = new ArrayList<>();
         for(OrderItemDto item:orderItems)
         {
             ProductDto product=productMap.get(item.getProductId());
-            if(product==null)
-            {
-                throw new RuntimeException("Product Not found"+item.getProductId());
+            // Product was not returned by ProductService
+            if (product == null) {
+                throw new ProductNotFoundException(
+                        "Product not found with id: "
+                                + item.getProductId()
+                );
             }
             if(product.getStock()<item.getQuantity())
             {
@@ -90,12 +99,16 @@ public class OrderService {
 
 
     public OrderDto getOrder(Long id) {
-        Order ord=orderRepo.findById(id).get();
+        Order order = orderRepo.findById(id)
+                .orElseThrow(() ->
+                        new OrderNotFoundException(
+                                "Order not found with id: " + id
+                        ));
         OrderDto orderDto=new OrderDto();
         orderDto.setOrderItems(
-                mapToDto(ord.getOrderItems())
+                mapToDto(order.getOrderItems())
         );
-        orderDto.setStatus(ord.getStatus());
+        orderDto.setStatus(order.getStatus());
         return orderDto;
     }
 
@@ -131,11 +144,18 @@ public class OrderService {
         return orderDtos;
     }
 
-    public OrderDto updateStatus(Long orderId, StatusUpdateDto status) {
-        Order order= orderRepo.findById(orderId).get();
-        order.setStatus(status.getStatus());
+    public OrderDto updateStatus(Long orderId) {
+        Order order = orderRepo.findById(orderId)
+                .orElseThrow(() ->
+                        new OrderNotFoundException(
+                                "Order not found with id: " + orderId
+                        ));
+
+        order.setStatus(Status.CONFIRMED);
+
         orderRepo.save(order);
 
+        cartInterface.clearCart(order.getUserId());
         OrderDto orderDto= new OrderDto();
 
         orderDto.setStatus(order.getStatus());

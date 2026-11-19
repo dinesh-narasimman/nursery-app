@@ -1,6 +1,8 @@
 package com.example.userService.UserService;
 
 import com.example.userService.Dao.UserRepository;
+import com.example.userService.Exception.UserNotFoundException;
+import com.example.userService.Model.Response;
 import com.example.userService.Model.User;
 import com.example.userService.Model.UserPrincipal;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,21 +26,30 @@ public class UserService {
 
 
 
-    public User getUser(Long id) {
-        return userRepo.findById(id).orElseThrow(()-> new RuntimeException("User Not Found"));
+    public Response getUser(Long id) {
+        User user = userRepo.findById(id)
+                .orElseThrow(() -> new UserNotFoundException("User not found with id: " + id));
+
+        Response response = new Response();
+        response.setUserId(user.getUserId());
+        response.setUsername(user.getUsername());
+        return response;
     }
 
 
-    public User createUser(User user) {
+    public Response createUser(User user) {
         user.setPassword(encoder.encode(user.getPassword()));
-        return userRepo.save(user);
+         userRepo.save(user);
+         Response response= new Response();
+         response.setUserId(user.getUserId());
+         response.setUsername(user.getUsername());
+         return response;
     }
 
 
     public void deleteUser(Long id) {
-        if(!userRepo.existsById(id))
-        {
-           throw new RuntimeException("User Not Found");
+        if (!userRepo.existsById(id)) {
+            throw new UserNotFoundException("User not found with id: " + id);
         }
         userRepo.deleteById(id);
     }

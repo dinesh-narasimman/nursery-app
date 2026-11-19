@@ -61,14 +61,4 @@ public class SecurityConfig {
     {
         return configuration.getAuthenticationManager();
     }
-
-//    @Bean
-//    public UserDetailsService userDetailsService()
-//    {
-//
-//        UserDetails user= User.withDefaultPasswordEncoder().username("Dinesh").password("asdf").roles("USER").build();
-//
-//
-//        return new InMemoryUserDetailsManager(user);
-//    }
 }
