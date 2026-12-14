@@ -58,4 +58,13 @@ public class OrderController {
                 orderService.updateStatus(orderId)
         );
     }
+    @PutMapping("/cancel/{orderId}")
+    public ResponseEntity<OrderDto> cancelOrder(@PathVariable Long orderId) {
+        return ResponseEntity.ok(orderService.cancelOrder(orderId));
+    }
+
+    @GetMapping("/internal/summary/{orderId}")
+    public ResponseEntity<OrderSummaryDto> getOrderSummary(@PathVariable Long orderId) {
+        return ResponseEntity.ok(orderService.getOrderSummary(orderId));
+    }
 }

@@ -1,4 +1,8 @@
 package com.nursery.paymentService.Dao;
 
-public interface ProcessedWebhookEventRepository {
+import com.nursery.paymentService.Modal.ProcessedWebhookEvent;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface ProcessedWebhookEventRepository extends JpaRepository<ProcessedWebhookEvent, Long> {
+    boolean existsByEventId(String eventId);
 }

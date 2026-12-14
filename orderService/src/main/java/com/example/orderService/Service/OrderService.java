@@ -2,10 +2,13 @@ package com.example.orderService.Service;
 
 import com.example.orderService.Dao.OrderRepo;
 import com.example.orderService.Exception.OrderNotFoundException;
+import com.example.orderService.Exception.OrderStateException;
 import com.example.orderService.Exception.ProductNotFoundException;
 import com.example.orderService.Feign.CartInterface;
 import com.example.orderService.Feign.ProductClient;
 import com.example.orderService.Modal.*;
+import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -16,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 @Service
+@Slf4j
 public class OrderService {
 
     @Autowired
@@ -144,27 +148,53 @@ public class OrderService {
         return orderDtos;
     }
 
-    public OrderDto updateStatus(Long orderId) {
-        Order order = orderRepo.findById(orderId)
-                .orElseThrow(() ->
-                        new OrderNotFoundException(
-                                "Order not found with id: " + orderId
-                        ));
+    @Transactional
+    public OrderDto updateStatus(Long orderId) {   // confirm
+        Order order = findOrder(orderId);
 
-        order.setStatus(Status.CONFIRMED);
-
-        orderRepo.save(order);
-
-        cartInterface.clearCart(order.getUserId());
-        OrderDto orderDto= new OrderDto();
-
-        orderDto.setStatus(order.getStatus());
-        orderDto.setOrderItems(
-                mapToDto(order.getOrderItems())
-        );
-        return orderDto;
+        switch (order.getStatus()) {
+            case PAYMENT_PENDING -> {
+                order.setStatus(Status.CONFIRMED);
+                orderRepo.save(order);
+                log.info("Order confirmed: orderId={}", orderId);
+            }
+            case CONFIRMED, SHIPPED, DELIVERED ->
+                    log.info("Confirm ignored, order already {}: orderId={}", order.getStatus(), orderId);
+            case CANCELLED ->
+                    throw new OrderStateException("Order " + orderId + " is CANCELLED and cannot be confirmed");
+        }
+        return toDto(order);
     }
 
+    @Transactional
+    public OrderDto cancelOrder(Long orderId) {
+        Order order = findOrder(orderId);
+
+        switch (order.getStatus()) {
+            case PAYMENT_PENDING, CONFIRMED -> {
+                order.setStatus(Status.CANCELLED);
+                orderRepo.save(order);
+                log.info("Order cancelled: orderId={}", orderId);
+            }
+            case CANCELLED ->
+                    log.info("Cancel ignored, order already cancelled: orderId={}", orderId);
+            case SHIPPED, DELIVERED ->
+                    throw new OrderStateException("Order " + orderId + " is " + order.getStatus() + " and cannot be cancelled");
+        }
+        return toDto(order);
+    }
+
+    private Order findOrder(Long orderId) {
+        return orderRepo.findById(orderId)
+                .orElseThrow(() -> new OrderNotFoundException("Order not found with id: " + orderId));
+    }
+
+    private OrderDto toDto(Order order) {
+        OrderDto dto = new OrderDto();
+        dto.setStatus(order.getStatus());
+        dto.setOrderItems(mapToDto(order.getOrderItems()));
+        return dto;
+    }
     private List<OrderItemDto> mapToDto(List<OrderItem> orderItems)
     {
         List<OrderItemDto> itemDtos = new ArrayList<>();
@@ -180,5 +210,14 @@ public class OrderService {
         }
 
         return itemDtos;
+    }
+    public OrderSummaryDto getOrderSummary(Long orderId) {
+        Order order = findOrder(orderId);
+        OrderSummaryDto dto = new OrderSummaryDto();
+        dto.setOrderId(order.getOrderId());
+        dto.setUserId(order.getUserId());
+        dto.setStatus(order.getStatus().name());
+        dto.setTotalPrice(order.getTotalPrice());
+        return dto;
     }
 }

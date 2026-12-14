@@ -106,4 +106,12 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.NOT_FOUND)
                 .body(response);
     }
+    @ExceptionHandler(OrderStateException.class)
+    public ResponseEntity<ErrorResponse> handleOrderState(
+            OrderStateException ex, HttpServletRequest request) {
+        log.warn("Invalid order state change at {} - {}", request.getRequestURI(), ex.getMessage());
+        ErrorResponse response = new ErrorResponse(LocalDateTime.now(), HttpStatus.CONFLICT.value(),
+                "INVALID_ORDER_STATE", ex.getMessage(), request.getRequestURI());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(response);
+    }
 }

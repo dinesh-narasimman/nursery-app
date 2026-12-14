@@ -20,7 +20,7 @@ public class Payment {
     private String razorpayOrderId;
 
     private String razorpayPaymentId;
-
+    private Long amountPaise;
     private int amount;
 
     private String currency;
@@ -28,4 +28,8 @@ public class Payment {
     private String status;
 
     private LocalDateTime createdAt;
+
+    private Integer reconcileAttempts;
+    private LocalDateTime lastReconcileAt;
+    private String reconcileNote;
 }

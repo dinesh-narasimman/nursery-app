@@ -21,6 +21,7 @@ logs/
 
 # ===== IDEs =====
 .idea/
+.run/
 *.iml
 *.iws
 *.ipr

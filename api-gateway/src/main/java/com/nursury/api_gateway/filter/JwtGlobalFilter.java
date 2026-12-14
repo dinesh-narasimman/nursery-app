@@ -60,6 +60,7 @@ public class JwtGlobalFilter implements GlobalFilter, Ordered {
 
         if (path.equals("/user/login")
                 || path.equals("/user/register")
+                || path.equals("/payment/webhook")
                 || isPublicProductBrowse) {
 
             log.debug("Public API, no auth required: path={}", path);
@@ -131,6 +132,20 @@ public class JwtGlobalFilter implements GlobalFilter, Ordered {
                 return deny(exchange, HttpStatus.FORBIDDEN,
                         "Admin role required for this operation");
             }
+
+            if (path.startsWith("/payment/refund") && !"ADMIN".equals(role)) {
+                log.warn("Forbidden: user={} attempted admin-only path={}", username, path);
+                return deny(exchange, HttpStatus.FORBIDDEN, "Admin role required for this operation");
+            }
+
+            if (path.startsWith("/order/confirm")
+                    || path.startsWith("/order/cancel")
+                    || path.startsWith("/order/internal")
+                    || path.startsWith("/cart/clear")) {
+                log.warn("Blocked internal endpoint: path={}", path);
+                return deny(exchange, HttpStatus.FORBIDDEN, "This endpoint is internal");
+            }
+
 
             // ======================================
             // PASS USER INFORMATION
